@@ -9,8 +9,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import ro.zizicu.nwbase.entity.IdentityOwner;
+import ro.zizicu.nwbase.exceptions.EntityAlreadyExistsException;
 import ro.zizicu.nwbase.exceptions.EntityNotFoundException;
 import ro.zizicu.nwbase.service.CrudService;
 
@@ -29,18 +31,24 @@ public abstract class CrudServiceImpl<Entity extends IdentityOwner<ID>,
 	}
 
 	@Override
+	@Transactional
 	public void delete(ID id) {
-		Entity entity = repository.findById(id).orElse(null);
-		if(log.isInfoEnabled()) {
-            assert entity != null;
-            log.info("delete: {} id {}", entity.getClass().getName(), entity.getId());
-        }
+		Entity entity = repository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("entity with id " + id + " not found"));
+		log.info("delete: {} id {}", entity.getClass().getName(), id);
 		repository.delete(entity);
 	}
 
+	/**
+	 * Creates a new row. save() alone would silently update the row when the id is already in use.
+	 */
 	@Override
+	@Transactional
 	public Entity create(Entity entity) {
-		if(log.isInfoEnabled()) log.info("create {} id {}", entity.getClass().getName(), entity.getId());
+		ID id = entity.getId();
+		log.info("create {} id {}", entity.getClass().getName(), id);
+		if(id != null && repository.existsById(id))
+			throw new EntityAlreadyExistsException("entity with id " + id + " already exists");
 		return transform(repository.save(entity));
 	}
 

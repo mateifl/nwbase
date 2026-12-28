@@ -3,6 +3,7 @@ package ro.zizicu.nwbase.controller;
 import java.io.Serializable;
 import java.net.URI;
 
+import jakarta.validation.Valid;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,7 @@ public abstract class CrudOperationsController<E extends IdentityOwner<ID>,
 	}
 
 	@PostMapping
-	public ResponseEntity<E> create(@RequestBody E entity) {
+	public ResponseEntity<E> create(@Valid @RequestBody E entity) {
 		log.debug("create {}", entity);
 		E created = service.create(entity);
 		URI location = ServletUriComponentsBuilder.fromCurrentRequest()
